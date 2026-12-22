@@ -1,0 +1,13 @@
+{
+  "name": "맞춰봐요 스피드퀴즈",
+  "short_name": "스피드퀴즈",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fdf6e3",
+  "theme_color": "#fdf6e3",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

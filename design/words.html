@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+body{margin:0;padding:12px;width:1576px;background:#fdf6e3;font-family:'Malgun Gothic',sans-serif}
+h3{margin:8px 0 2px}
+.r{display:flex;flex-wrap:wrap;gap:4px}
+.i{width:128px;text-align:center;font-size:13px;font-weight:700;background:#fff;border-radius:8px;padding:4px 0}
+.i img{width:54px;height:54px}
+</style>
+<div id="o"></div>
+<script src="../words.js"></script>
+<script>
+o.innerHTML = Object.entries(TOPICS).map(([k, l]) => `<h3>${k}</h3><div class="r">` + l.map(e =>
+  `<div class="i">${e.pics.map(u => `<img src="${u.startsWith('img/') ? '../' + u : u}">`).join('')}<br>${e.word}${e.alt ? ' (' + e.alt + ')' : ''}</div>`).join('') + '</div>').join('');
+</script>

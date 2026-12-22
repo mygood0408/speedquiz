@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>맞춰봐요 스피드퀴즈 · 샘플</title>
+<style>
+  body{margin:0;padding:20px;width:1240px;background:#ddd;font-family:'Malgun Gothic',sans-serif;color:#222}
+  h2{margin:8px 0 10px;font-size:26px}
+  .row{display:flex;gap:20px;margin-bottom:24px}
+  .screen{position:relative;width:400px;height:225px;border-radius:14px;overflow:hidden;text-align:center}
+  .pic{width:118px;height:118px;margin-top:22px}
+  .word{font-size:44px;font-weight:800;line-height:1.3}
+  .btn{position:absolute;bottom:10px;width:92px;padding:9px 0;font-size:19px;font-weight:800}
+  .pass{left:10px}.ok{right:10px}
+  .watch{position:absolute;top:10px;right:10px;width:64px;height:64px}
+  .info{position:absolute;top:12px;left:14px;font-size:14px;font-weight:700}
+
+  .a{background:linear-gradient(#bfe6ff 90%,#8fd36a 90%);color:#3b2a12}
+  .a .btn{border-radius:30px;color:#fff;box-shadow:0 4px 0 #0004}.a .pass{background:#c2410c}.a .ok{background:#1565c0}
+  .b{background:radial-gradient(circle at 50% 35%,#4b2e9e,#120a33);color:#fff}
+  .b .btn{border-radius:10px;border:3px solid #fff}.b .pass{background:#8a1c5c}.b .ok{background:#0b6b4f}
+  .c{background:#fdf6e3;color:#333;border:3px solid #333;box-sizing:border-box}
+  .c .btn{border:3px solid #333;border-radius:14px 26px 16px 22px}.c .pass{background:#ffd8a8}.c .ok{background:#b2f2bb}
+
+  .art{width:400px;background:#fff;border-radius:14px;padding:12px 0;display:flex;justify-content:space-around}
+  .art img{width:110px;height:110px}
+</style>
+
+<h2>① 화면 분위기 — A / B / C</h2>
+<div class="row" id="screens"></div>
+<div class="row" style="margin-top:-18px;font-size:20px;font-weight:700">
+  <div style="width:400px">A · 하늘 놀이터</div><div style="width:400px">B · 퀴즈쇼 무대</div><div style="width:400px">C · 스케치북</div>
+</div>
+
+<h2>② 그림체 — 1 / 2 / 3</h2>
+<div class="row" id="arts"></div>
+<div class="row" style="margin-top:-18px;font-size:20px;font-weight:700">
+  <div style="width:400px">1 · 납작 그림 (Noto)</div><div style="width:400px">2 · 입체 그림 (Fluent 3D)</div><div style="width:400px">3 · 선 그림 (OpenMoji)</div>
+</div>
+
+<script>
+const watch = (face, line) => `<svg class="watch" viewBox="0 0 100 100">
+  <rect x="44" y="2" width="12" height="10" rx="3" fill="${line}"/>
+  <circle cx="50" cy="55" r="40" fill="${face}" stroke="${line}" stroke-width="7"/>
+  <path d="M50 55 L50 15 A40 40 0 0 0 15.4 35 Z" fill="#e53935" opacity=".35"/>
+  <line x1="50" y1="55" x2="22" y2="39" stroke="#e53935" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="50" cy="55" r="6" fill="${line}"/></svg>`;
+const noto = 'https://fonts.gstatic.com/s/e/notoemoji/latest/';
+document.getElementById('screens').innerHTML = [['a','#fff','#3b2a12'],['b','#fff','#ffd54a'],['c','#fff','#333']]
+  .map(([c,f,l]) => `<div class="screen ${c}"><div class="info">파랑팀 · 맞춘 개수 3</div>${watch(f,l)}
+    <img class="pic" src="${noto}1f981/512.png"><div class="word">사자</div>
+    <div class="btn pass">PASS</div><div class="btn ok">정답</div></div>`).join('');
+
+const fl = n => `https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${n}/3D/${n.toLowerCase().replace(/ /g,'_')}_3d.png`;
+const om = h => `https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@master/color/svg/${h}.svg`;
+document.getElementById('arts').innerHTML = [
+  ['1f981','1f692','1f353'].map(h => noto + h + '/512.png'),
+  ['Lion','Fire engine','Strawberry'].map(n => fl(n).replace(/ \//g,'/').replace(/assets\/([^/]+)/,(m,x)=>'assets/'+encodeURIComponent(x))),
+  ['1F981','1F692','1F353'].map(om)
+].map(list => `<div class="art">${list.map(u => `<img src="${u}">`).join('')}</div>`).join('');
+</script>
