@@ -107,3 +107,103 @@ th{position:sticky;top:0;background:#fff}
 .end.ready{gap:2vh}
 .start{font-size:2em;padding:.4em 1.4em}
 .count{font-size:60vh;line-height:1;animation:pop .35s both}
+
+/* 게임 선택 */
+body.any #rotate{display:none}
+.home{height:100%;display:flex;flex-direction:column;align-items:center;gap:3vh}
+.games{flex:1;min-height:0;width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3vh 2vw;overflow:auto}
+.card{width:29%;height:40%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;font-size:1.1em}
+.card span{font-size:2.6em;line-height:1}
+
+@media (orientation:portrait){.card{width:46%;height:26%}}
+
+/* 게임 준비 */
+.options{flex:1.7;align-items:stretch!important}
+.row{display:flex;align-items:center;gap:.4em;font-size:.8em}
+.row>b{width:6.2em;white-space:nowrap;flex:none;text-align:left}
+.opt{flex:1;display:flex;flex-wrap:wrap;gap:.3em;justify-content:center}
+.opt button{flex:1;min-width:2.6em;min-height:2.1em;padding:0 .3em;white-space:nowrap}
+.item{width:100%;border:3px solid #333;border-radius:12px;background:#fff;text-align:center;padding:.2em;user-select:text}
+@media (orientation:portrait){body.any .cols{flex-direction:column;overflow:auto}body.any .cols>.box{flex:none;min-height:40vh;overflow:visible}body.any .tgrid{overflow:visible;flex:none}}
+
+@media (orientation:portrait){body.any .bar button{white-space:nowrap;font-size:.75em}}
+
+/* 윷놀이 */
+.yut{height:100%;display:flex;gap:2vw}
+.board{height:100%;aspect-ratio:100/103;max-width:62%;background:#f6e2bd;border:3px solid #333;border-radius:14px}
+.board .road{fill:none;stroke:#8d5a34;stroke-width:.9}
+.board .cell{fill:#e8b96f;stroke:#333;stroke-width:.6}
+.board .cell.die{fill:#adb5bd}.board .cell.move{fill:#ffa8a8}.board .cell.swap{fill:#a5d8ff}
+.board text{text-anchor:middle;dominant-baseline:central;font-size:5px}
+.board .num{font-size:3.6px}.board .start{font-size:2.8px}
+.board .jump{stroke:#c92a2a;stroke-width:.8;stroke-dasharray:2 1.4;fill:none}
+.board .piece circle{stroke:#333;stroke-width:.7}
+.board .piece.can{cursor:pointer}
+.board .piece.can>circle:first-child{stroke:#c92a2a;stroke-width:1.6;animation:blink .4s infinite alternate}
+@keyframes blink{to{stroke:#ffd43b;stroke-width:2.6}}
+.panel{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.2vh;text-align:center;overflow:auto}
+.panel button{min-height:2em;flex:none}
+.panel .big{font-size:1.3em}
+.home-pieces{display:grid;grid-template-columns:1fr 1fr;gap:.6vh;font-size:.55em}
+.home-pieces div{border:2px solid #333;border-radius:8px;padding:.1em;white-space:nowrap;overflow:hidden}
+.home-pieces .now{border-width:4px}
+.sticks{display:flex;justify-content:center;gap:1vw}
+.sticks i{position:relative;width:4vh;height:15vh;border:3px solid #333;border-radius:2vh;background:#c98f4e;font-style:normal;font-size:.55em;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl}
+.sticks i.flat{background:#f2c885}
+.sticks b{position:absolute;top:2px;color:#c92a2a}
+.result{font-size:1.3em;min-height:1.4em}
+
+/* 사다리 */
+.ladder{height:100%;display:flex;flex-direction:column;gap:1vh;text-align:center}
+.who-now b{border:3px solid #333;border-radius:10px;padding:0 .4em}
+.cells{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:1vw}
+.cells>*{min-width:0;min-height:2.4em;padding:.2em;border:3px solid #333;border-radius:12px;background:#fff;font-size:.75em;display:flex;align-items:center;justify-content:center;overflow:hidden;word-break:break-all}
+.ladder svg{flex:1;min-height:0;width:100%}
+.ladder svg path,.ladder svg polyline{fill:none;stroke:#333;stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.ladder svg polyline{stroke-width:11;opacity:.85}
+
+/* 악어 */
+.croc{height:100%;position:relative;background:#cdeeff;border:3px solid #333;border-radius:14px;overflow:hidden}
+.croc svg{width:100%;height:100%;display:block;touch-action:manipulation}
+.croc .skin{fill:#63ad47;stroke:#1f3d1a;stroke-width:4;stroke-linejoin:round}
+.croc .scute{fill:#3f7f2c;stroke:#1f3d1a;stroke-width:3}
+.croc .gum{fill:#e4647a;stroke:#1f3d1a;stroke-width:3}.croc .tongue{fill:#f28a9c}.croc .belly{fill:#e9f2a8;stroke:#1f3d1a;stroke-width:3}
+.croc .nose,.croc .pupil{fill:#12240f}.croc .eye{fill:#ffe066;stroke:#1f3d1a;stroke-width:4}.croc .brow{stroke:#1f3d1a;stroke-width:10;stroke-linecap:round}
+.croc .tooth{fill:#fffdf0;stroke:#1f3d1a;stroke-width:3.5;stroke-linejoin:round}.croc .tooth.down{fill:#adb5bd}
+.croc .hit{fill:transparent;cursor:pointer}
+.croc .jaw{transform-origin:690px 255px}
+.croc .bite{display:none}
+.croc.shut .bite{display:inline;animation:show .18s steps(1,end)}
+.croc.shut .jaw{animation:snap .18s ease-in forwards}
+.croc.shut{animation:shake .5s .18s}
+.croc text{font-size:150px;fill:#e03131;stroke:#fff;stroke-width:12;paint-order:stroke;text-anchor:middle}
+@keyframes snap{to{transform:translateY(128px) rotate(-15deg)}}
+@keyframes show{from{visibility:hidden}to{visibility:visible}}
+@keyframes shake{20%,60%{translate:-14px 6px}40%,80%{translate:14px -6px}}
+.croc button{position:absolute;right:10px;font-size:.8em;padding:.2em .7em}
+.croc .back{top:10px}.croc .again{bottom:10px}
+
+/* 경마 */
+.derby{height:100%;display:flex;flex-direction:column;gap:1vh}
+.ranks{display:flex;gap:.6vw;justify-content:center}
+.ranks b{flex:1;min-width:0;border:3px solid #333;border-radius:10px;text-align:center;font-size:.65em;padding:.2em;white-space:nowrap;overflow:hidden}
+.derby>svg{flex:1;min-height:0;width:100%}
+.derby .dirt{fill:#d9a066;stroke:#333;stroke-width:4}.derby .grass{fill:#8fd18a;stroke:#333;stroke-width:4}
+.derby .line{stroke:#fff;stroke-width:10;stroke-dasharray:12 10}
+.derby .lane{fill:none;stroke:none}
+.derby text{text-anchor:middle;font-size:48px}.derby .clock{font-size:36px}
+.derby.go-run .leg{animation:gallop .18s infinite alternate ease-in-out}
+.derby.go-run .leg.b{animation-delay:-.09s}.derby.go-run .leg.c{animation-delay:-.18s}.derby.go-run .leg.d{animation-delay:-.27s}
+.derby.go-run .stop .leg{animation:none}
+
+/* 시상식 */
+.podium{height:100%;display:flex;flex-direction:column;align-items:center;gap:1vh;position:relative;overflow:hidden}
+.podium .bar{width:100%;position:relative}
+.stands{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center}
+.stand{width:22vw;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.winner{height:22vh;width:100%;overflow:visible}
+.block{width:100%;border:4px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.first .block{height:36vh;background:#ffec99}.second .block{height:27vh;background:#dee2e6;border-right:0}.third .block{height:21vh;background:#ffd8a8;border-left:0}
+.block b{font-size:1.5em}
+.confetti{position:absolute;top:-3vh;width:1.2vh;height:2.4vh;animation:fall 3s linear infinite}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}

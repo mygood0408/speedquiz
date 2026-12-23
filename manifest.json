@@ -3,7 +3,7 @@
   "short_name": "스피드퀴즈",
   "start_url": "./",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#fdf6e3",
   "theme_color": "#fdf6e3",
   "lang": "ko",

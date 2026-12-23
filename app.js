@@ -29,6 +29,7 @@ cfg.teams.forEach((_, i) => cfg.colors[i] ||= pastel(cfg.colors.filter(Boolean))
 const open = new Set(); // 하위 인원을 펼친 팀 번호
 let editing = -1;       // 이름을 고치는 중인 팀 번호
 cfg.topics = cfg.topics.filter(t => TOPICS[t]);
+let raf = 0;
 let turn = 0;          // 이번 차례 팀 번호
 let used = [];         // 이번 판에서 이미 한 주제
 let order = [];        // 차례 순서 (팀 번호)
@@ -70,10 +71,7 @@ function fitTeams() {
   $$('.tname, .mname').forEach(fitText);
 }
 
-function setup() {
-  stop();
-  app.innerHTML = `<div class="screen">
-    <div class="cols">
+const teamsBox = () => `
       <div class="box teams"><div>팀 이름</div>
         <div class="tgrid">${cfg.teams.map((t, i) => `<div class="tcard" style="background:${cfg.colors[i]}">
           <div class="thead">${editing === i
@@ -83,15 +81,8 @@ function setup() {
           ${open.has(i) ? cfg.members[i].map((m, j) => `<div class="mrow"><input class="mname" data-m="${i}" data-j="${j}" maxlength="8" value="${esc(m)}" placeholder="이름" aria-label="${i + 1}번 팀 ${j + 1}번 인원"><button class="mini" data-mdel="${i}" data-j="${j}" aria-label="인원 삭제">✕</button></div>`).join('') + `<button class="madd" data-madd="${i}">＋ 인원</button>` : ''}
         </div>`).join('')}</div>
         ${cfg.teams.length < MAX_TEAMS ? '<button id="add">＋ 팀 추가</button>' : ''}
-      </div>
-      <div class="box time"><div>제한 시간</div><button data-t="10">▲</button><div class="num">${cfg.time}<small>초</small></div><button data-t="-10">▼</button></div>
-      <div class="box topics"><div>돌림판 ${cfg.topics.length}칸</div>
-        <div class="chips">${ALL.map(t => `<button data-topic="${t}" class="${cfg.topics.includes(t) ? 'sel' : ''}" aria-pressed="${cfg.topics.includes(t)}">${t}</button>`).join('')}</div>
-      </div>
-    </div>
-    <div class="bar"><button class="wide" id="rec">📒 기록 보기</button><button class="wide go" id="start" ${cfg.topics.length < 2 ? 'disabled' : ''}>시작 ▶</button></div>
-  </div>`;
-  const redraw = () => { save('sq.cfg', cfg); setup(); };
+      </div>`;
+function bindTeams(redraw) {
   $$('input[data-m]').forEach(el => el.oninput = () => { cfg.members[el.dataset.m][el.dataset.j] = el.value; save('sq.cfg', cfg); fitText(el); });
   $$('input[data-i]').forEach(el => {
     el.oninput = () => { cfg.teams[el.dataset.i] = el.value; save('sq.cfg', cfg); fitText(el); };
@@ -117,15 +108,36 @@ function setup() {
     redraw();
   });
   fitTeams();
+}
+// 시작 전에 빈 이름을 정리한다
+function tidyTeams() {
+  cfg.teams = cfg.teams.map((t, i) => t.trim() || `${i + 1}팀`); cfg.members = cfg.members.map(m => m.filter(x => x.trim())); editing = -1; save('sq.cfg', cfg);
+}
+
+function setup() {
+  stop();
+  app.innerHTML = `<div class="screen">
+    <div class="cols">
+      ${teamsBox()}
+      <div class="box time"><div>제한 시간</div><button data-t="10">▲</button><div class="num">${cfg.time}<small>초</small></div><button data-t="-10">▼</button></div>
+      <div class="box topics"><div>돌림판 ${cfg.topics.length}칸</div>
+        <div class="chips">${ALL.map(t => `<button data-topic="${t}" class="${cfg.topics.includes(t) ? 'sel' : ''}" aria-pressed="${cfg.topics.includes(t)}">${t}</button>`).join('')}</div>
+      </div>
+    </div>
+    <div class="bar"><button id="games">◀ 게임 선택</button><button class="wide" id="rec">📒 기록 보기</button><button class="wide go" id="start" ${cfg.topics.length < 2 ? 'disabled' : ''}>시작 ▶</button></div>
+  </div>`;
+  const redraw = () => { save('sq.cfg', cfg); setup(); };
+  bindTeams(redraw);
   $$('[data-t]').forEach(b => b.onclick = () => { cfg.time = Math.min(300, Math.max(10, cfg.time + +b.dataset.t)); redraw(); });
   $$('[data-topic]').forEach(b => b.onclick = () => {
     const t = b.dataset.topic;
     cfg.topics = ALL.filter(x => x === t ? !cfg.topics.includes(t) : cfg.topics.includes(x));
     redraw();
   });
+  $('#games').onclick = home;
   $('#rec').onclick = records;
   $('#start').onclick = () => {
-    cfg.teams = cfg.teams.map((t, i) => t.trim() || `${i + 1}팀`); cfg.members = cfg.members.map(m => m.filter(x => x.trim())); editing = -1; save('sq.cfg', cfg);
+    tidyTeams();
     turn = 0; used = []; order = cfg.teams.map((_, i) => i); audio();
     document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {});
     shuffle(order); // 순서는 항상 무작위
@@ -330,7 +342,7 @@ function play(topic) {
     }
   }, 100);
 }
-function stop() { clearInterval(timer); clearTimeout(timer); wake?.release().catch(() => {}); wake = null; }
+function stop() { cancelAnimationFrame(raf); document.body.classList.remove('any'); clearInterval(timer); clearTimeout(timer); wake?.release().catch(() => {}); wake = null; }
 
 /* ---------- 펑! ---------- */
 function boom(team, topic, correct) {
@@ -368,5 +380,4 @@ function records() {
   $('#clear').onclick = () => { if (confirm('기록을 모두 지울까요? 되돌릴 수 없어요.')) { save('sq.records', []); records(); } };
 }
 
-setup();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
