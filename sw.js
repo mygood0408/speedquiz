@@ -1,6 +1,6 @@
 // 첫 접속에 앱과 그림을 모두 저장 → 이후 인터넷 없이 동작
 importScripts('words.js');
-const CACHE = 'sq-v5';
+const CACHE = 'sq-v6';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'games.js', 'words.js', 'manifest.json', 'icon.svg'];
 const PICS = [...new Set(Object.values(TOPICS).flat().flatMap(w => w.pics)), FLUENT + 'Collision/3D/collision_3d.png'];
 

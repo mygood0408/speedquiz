@@ -20,7 +20,7 @@ function pastel(used) {
   const hues = used.map(c => +/\d+/.exec(c)?.[0]);
   let h, tries = 0;
   do h = Math.floor(Math.random() * 360);
-  while (++tries < 200 && hues.some(x => Math.min(Math.abs(x - h), 360 - Math.abs(x - h)) < 45));
+  while (++tries < 200 && hues.some(x => Math.min(Math.abs(x - h), 360 - Math.abs(x - h)) < Math.min(45, 300 / (hues.length + 1))));
   return `hsl(${h} 80% 85%)`;
 }
 cfg.members = cfg.teams.map((_, i) => [cfg.members?.[i] ?? []].flat().flatMap(m => m.split(',')).map(m => m.trim()).filter(Boolean)); // 예전 저장값은 "엄마, 아빠" 문자열
@@ -71,21 +71,27 @@ function fitTeams() {
   $$('.tname, .mname').forEach(fitText);
 }
 
+// 사다리는 13명까지라 퀴즈·윷·경마와 다른 명단을 쓴다
+let roster = cfg, rosterMax = MAX_TEAMS, rosterKey = 'sq.cfg';
+function useRoster(set = cfg, max = MAX_TEAMS, key = 'sq.cfg') {
+  if (set !== roster) { open.clear(); editing = -1; }
+  roster = set; rosterMax = max; rosterKey = key;
+}
 const teamsBox = () => `
       <div class="box teams"><div>팀 이름</div>
-        <div class="tgrid">${cfg.teams.map((t, i) => `<div class="tcard" style="background:${cfg.colors[i]}">
+        <div class="tgrid${roster.teams.length > 6 ? ' many' : ''}">${roster.teams.map((t, i) => `<div class="tcard" style="background:${roster.colors[i]}">
           <div class="thead">${editing === i
     ? `<input class="tname" data-i="${i}" maxlength="8" value="${esc(t)}" aria-label="${i + 1}번 팀 이름">`
     : `<button class="tname" data-open="${i}" aria-expanded="${open.has(i)}">${esc(t)}</button>`}
-            <button class="mini" data-edit="${i}" aria-label="팀 이름 고치기">✎</button>${cfg.teams.length > 1 ? `<button class="mini" data-del="${i}" aria-label="팀 삭제">✕</button>` : ''}</div>
-          ${open.has(i) ? cfg.members[i].map((m, j) => `<div class="mrow"><input class="mname" data-m="${i}" data-j="${j}" maxlength="8" value="${esc(m)}" placeholder="이름" aria-label="${i + 1}번 팀 ${j + 1}번 인원"><button class="mini" data-mdel="${i}" data-j="${j}" aria-label="인원 삭제">✕</button></div>`).join('') + `<button class="madd" data-madd="${i}">＋ 인원</button>` : ''}
+            <button class="mini" data-edit="${i}" aria-label="팀 이름 고치기">✎</button>${roster.teams.length > 1 ? `<button class="mini" data-del="${i}" aria-label="팀 삭제">✕</button>` : ''}</div>
+          ${open.has(i) ? roster.members[i].map((m, j) => `<div class="mrow"><input class="mname" data-m="${i}" data-j="${j}" maxlength="8" value="${esc(m)}" placeholder="이름" aria-label="${i + 1}번 팀 ${j + 1}번 인원"><button class="mini" data-mdel="${i}" data-j="${j}" aria-label="인원 삭제">✕</button></div>`).join('') + `<button class="madd" data-madd="${i}">＋ 인원</button>` : ''}
         </div>`).join('')}</div>
-        ${cfg.teams.length < MAX_TEAMS ? '<button id="add">＋ 팀 추가</button>' : ''}
+        ${roster.teams.length < rosterMax ? '<button id="add">＋ 팀 추가</button>' : ''}
       </div>`;
 function bindTeams(redraw) {
-  $$('input[data-m]').forEach(el => el.oninput = () => { cfg.members[el.dataset.m][el.dataset.j] = el.value; save('sq.cfg', cfg); fitText(el); });
+  $$('input[data-m]').forEach(el => el.oninput = () => { roster.members[el.dataset.m][el.dataset.j] = el.value; save(rosterKey, roster); fitText(el); });
   $$('input[data-i]').forEach(el => {
-    el.oninput = () => { cfg.teams[el.dataset.i] = el.value; save('sq.cfg', cfg); fitText(el); };
+    el.oninput = () => { roster.teams[el.dataset.i] = el.value; save(rosterKey, roster); fitText(el); };
     el.onkeydown = e => { if (e.key === 'Enter') el.blur(); };
     el.onchange = () => { editing = -1; setTimeout(redraw); };
   });
@@ -93,29 +99,30 @@ function bindTeams(redraw) {
   $$('[data-edit]').forEach(b => b.onclick = () => { editing = +b.dataset.edit; redraw(); $('input[data-i]').select(); });
   $$('[data-del]').forEach(b => b.onclick = () => {
     const i = +b.dataset.del;
-    [cfg.teams, cfg.members, cfg.colors].forEach(x => x.splice(i, 1));
+    [roster.teams, roster.members, roster.colors].forEach(x => x.splice(i, 1));
     open.clear(); editing = -1; redraw();
   });
-  $$('[data-mdel]').forEach(b => b.onclick = () => { cfg.members[b.dataset.mdel].splice(b.dataset.j, 1); redraw(); });
+  $$('[data-mdel]').forEach(b => b.onclick = () => { roster.members[b.dataset.mdel].splice(b.dataset.j, 1); redraw(); });
   $$('[data-madd]').forEach(b => b.onclick = () => {
     const i = b.dataset.madd;
-    cfg.members[i].push(''); redraw();
-    $(`input[data-m="${i}"][data-j="${cfg.members[i].length - 1}"]`).focus();
+    roster.members[i].push(''); redraw();
+    $(`input[data-m="${i}"][data-j="${roster.members[i].length - 1}"]`).focus();
   });
   $('#add')?.addEventListener('click', () => {
-    cfg.teams.push(NAMES.find(n => !cfg.teams.includes(n)) || `${cfg.teams.length + 1}팀`);
-    cfg.members.push([]); cfg.colors.push(pastel(cfg.colors));
+    roster.teams.push(NAMES.find(n => !roster.teams.includes(n)) || `${roster.teams.length + 1}팀`);
+    roster.members.push([]); roster.colors.push(pastel(roster.colors));
     redraw();
   });
   fitTeams();
 }
 // 시작 전에 빈 이름을 정리한다
 function tidyTeams() {
-  cfg.teams = cfg.teams.map((t, i) => t.trim() || `${i + 1}팀`); cfg.members = cfg.members.map(m => m.filter(x => x.trim())); editing = -1; save('sq.cfg', cfg);
+  roster.teams = roster.teams.map((t, i) => t.trim() || `${i + 1}팀`); roster.members = roster.members.map(m => m.filter(x => x.trim())); editing = -1; save(rosterKey, roster);
 }
 
 function setup() {
   stop();
+  useRoster();
   app.innerHTML = `<div class="screen">
     <div class="cols">
       ${teamsBox()}

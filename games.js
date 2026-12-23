@@ -25,13 +25,14 @@ function home() {
 }
 
 /* 팀 칸 + 게임별 설정이 있는 공통 준비 화면 */
-function prepare(title, panel, redraw, bind, start, startLabel = '시작 ▶', anyWay = false) {
+function prepare(title, panel, redraw, bind, start, startLabel = '시작 ▶', anyWay = false, extra = '') {
+  if (!anyWay) useRoster();
   stop();
   document.body.classList.toggle('any', anyWay); // 세로도 되는 화면은 그리기 전에 표시해야 글자 크기를 맞게 잰다
   const scroll = $('.options')?.scrollTop || 0;
   app.innerHTML = `<div class="screen"><div class="cols">${teamsBox()}
     <div class="box options"><div>${title}</div>${panel}</div></div>
-    <div class="bar"><button id="games">◀ 게임 선택</button><button class="wide go" id="start" ${cfg.teams.length < 2 ? 'disabled' : ''}>${cfg.teams.length < 2 ? '팀이 2개 이상 필요해요' : startLabel}</button></div></div>`;
+    <div class="bar"><button id="games">◀ 게임</button>${extra}<button class="wide go" id="start" ${roster.teams.length < 2 ? 'disabled' : ''}>${roster.teams.length < 2 ? '2개 이상 필요해요' : startLabel}</button></div></div>`;
   $('.options').scrollTop = scroll;
   bindTeams(redraw); bind();
   $('#games').onclick = home;
@@ -241,86 +242,172 @@ function yutEnd() {
 }
 
 /* ========== 사다리 타기 ========== */
+const LADDER_MAX = 13;
 const lad = load('sq.ladder', { items: ['당첨 🎉'] });
-const items = () => cfg.teams.map((_, i) => lad.items[i] ?? '꽝');
-function ladderSetup() {
-  const redraw = () => { save('sq.ladder', lad); save('sq.cfg', cfg); ladderSetup(); };
-  prepare('사다리 밑에 넣을 것',
-    items().map((v, i) => `<input class="item" data-item="${i}" maxlength="12" value="${esc(v)}" aria-label="${i + 1}번 내용">`).join('') + '<div class="sub">자리는 게임할 때 무작위로 섞여요</div>',
-    redraw, () => $$('[data-item]').forEach(el => el.oninput = () => { lad.items = items(); lad.items[el.dataset.item] = el.value; save('sq.ladder', lad); }),
-    ladderStart, '사다리 만들기 ▶', true);
+if (!lad.teams) Object.assign(lad, { teams: [...cfg.teams], members: cfg.members.map(m => [...m]), colors: [...cfg.colors] });
+const sets = load('sq.ladsets', []); // 저장한 설정 { id, name, teams, members, colors, items, records: [{ at, rows: [[팀, 결과]] }] }
+const items = () => lad.teams.map((_, i) => lad.items[i] ?? '꽝');
+const saveLad = () => { save('sq.ladder', lad); save('sq.ladsets', sets); };
+const copy = x => JSON.parse(JSON.stringify(x));
+// 저장한 그대로일 때만 '같은 설정'으로 본다
+const curSet = () => sets.find(s => s.id === lad.cur && JSON.stringify([s.teams, s.members, s.items]) === JSON.stringify([lad.teams, lad.members, items()]));
+const when = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
+function popup(html) {
+  $('dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'pop'; d.innerHTML = html; d.onclose = () => d.remove();
+  app.append(d); d.showModal();
+  return d;
 }
-const ROWS = 12;
+const closeBtn = '<form method="dialog"><button>닫기</button></form>';
+
+function ladderSetup() {
+  useRoster(lad, LADDER_MAX, 'sq.ladder');
+  const redraw = () => { saveLad(); ladderSetup(); };
+  prepare(`사다리 밑에 넣을 것${curSet() ? ` <small>📁 ${esc(curSet().name)}</small>` : ''}`,
+    items().map((v, i) => `<input class="item" data-item="${i}" maxlength="12" value="${esc(v)}" aria-label="${i + 1}번 내용">`).join('') + '<div class="sub">자리는 게임할 때 무작위로 섞여요</div>',
+    redraw, () => {
+      $$('[data-item]').forEach(el => el.oninput = () => { lad.items = items(); lad.items[el.dataset.item] = el.value; save('sq.ladder', lad); });
+      $('#load').onclick = loadPopup;
+      $('#keep').onclick = () => { tidyTeams(); askSave(ladderSetup); };
+      $('#history').onclick = () => { tidyTeams(); historyPopup(); };
+    },
+    ladderStart, '만들기 ▶', true, '<button id="load">📂 불러오기</button><button id="keep">💾 설정 저장</button><button id="history">📒 결과 기록</button>');
+}
+// 이름이 같으면 덮어쓰고 그 설정의 기록은 남긴다
+function askSave(after) {
+  const d = popup(`<div>💾 설정 저장</div><input class="item" maxlength="12" value="${esc(sets.find(s => s.id === lad.cur)?.name || '')}" placeholder="설정 이름" aria-label="설정 이름">
+    <small>팀 이름·팀원·밑에 넣은 것을 저장해요</small><div class="bar"><button class="go" id="ok">저장</button>${closeBtn}</div>`);
+  const input = d.querySelector('input'), done = () => {
+    const name = input.value.trim() || `설정 ${sets.length + 1}`;
+    let set = sets.find(s => s.name === name);
+    if (!set) sets.push(set = { id: Date.now(), name, records: [] });
+    Object.assign(set, copy({ teams: lad.teams, members: lad.members, colors: lad.colors, items: items() }));
+    lad.cur = set.id; saveLad(); d.close(); d.remove(); after(set);
+  };
+  d.querySelector('#ok').onclick = done;
+  input.onkeydown = e => { if (e.key === 'Enter') done(); };
+}
+function loadPopup() {
+  const d = popup(`<div>📂 불러오기</div>${sets.map(s => `<div class="saved"><button data-load="${s.id}">📁 ${esc(s.name)} <small>${s.teams.length}칸 · 기록 ${s.records.length}</small></button><button data-drop="${s.id}" aria-label="${esc(s.name)} 삭제">✕</button></div>`).join('') || '<small>저장한 설정이 없어요</small>'}${closeBtn}`);
+  d.querySelectorAll('[data-load]').forEach(b => b.onclick = () => {
+    const s = sets.find(x => x.id === +b.dataset.load);
+    Object.assign(lad, copy({ teams: s.teams, members: s.members, colors: s.colors, items: s.items }), { cur: s.id });
+    open.clear(); editing = -1; saveLad(); ladderSetup();
+  });
+  d.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => {
+    const k = sets.findIndex(x => x.id === +b.dataset.drop);
+    if (!confirm(`'${sets[k].name}' 설정과 그 기록을 지울까요?`)) return;
+    sets.splice(k, 1); saveLad(); ladderSetup(); loadPopup();
+  });
+}
+function historyPopup() {
+  const set = curSet();
+  const names = set ? [...new Set([...set.teams, ...set.records.flatMap(r => r.rows.map(x => x[0]))])] : [];
+  const body = !set ? '<small>설정을 먼저 저장하거나 불러오세요</small>'
+    : !set.records.length ? '<small>아직 저장한 기록이 없어요</small>'
+      : `<div class="scroll"><table><tr><th>날짜</th>${names.map(n => `<th>${esc(n)}</th>`).join('')}<th></th></tr>${set.records.map((r, k) => { const m = new Map(r.rows); return `<tr><td>${when(r.at)}</td>${names.map(n => `<td>${esc(m.get(n) ?? '-')}</td>`).join('')}<td><button class="mini" data-rdel="${k}" aria-label="기록 삭제">✕</button></td></tr>`; }).join('')}</table></div>`;
+  const d = popup(`<div>📒 결과 기록${set ? ' · ' + esc(set.name) : ''}</div>${body}${closeBtn}`);
+  d.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => {
+    if (!confirm('이 기록을 지울까요?')) return;
+    set.records.splice(+b.dataset.rdel, 1); saveLad(); historyPopup();
+  });
+}
+
 let LD;
 function ladderStart() {
-  const n = cfg.teams.length;
+  const n = lad.teams.length, count = n > 6 ? 20 : 12;
   let rungs;
   do {
-    rungs = Array.from({ length: ROWS }, () => {
+    rungs = Array.from({ length: count }, () => {
       const row = new Set();
       shuffle(Array.from({ length: n - 1 }, (_, i) => i)).forEach(i => { if (!row.has(i - 1) && !row.has(i + 1) && Math.random() < .45) row.add(i); });
       return row;
     });
   } while (Array.from({ length: n - 1 }, (_, i) => i).some(i => rungs.filter(r => r.has(i)).length < 2));
-  LD = { rungs, items: shuffle([...items()]), pick: Array(n).fill(null), shown: {} }; // pick[기둥] = 팀
+  LD = { rungs, items: shuffle([...items()]), pick: Array(n).fill(null), shown: {}, saved: false }; // pick[기둥] = 팀
   ladderDraw();
 }
-// names[c] 팀이 c번 사다리를 타고 ends[c] 자리에 간다. 자기 이름이 안 걸릴 때까지 다시 섞는다
-function avoidSelf(list, names, ends) {
-  for (let k = 0; k < 1000 && names.some((n, c) => list[ends[c]].trim() === n.trim()); k++) shuffle(list);
+// names[c] 팀이 c번 사다리를 타고 ends[c] 자리에 간다. 무작위로 다시 섞되
+// 자기 이름(4) > 바로 지난 기록과 같은 결과(2) > 예전 기록과 같은 결과(1) 순으로 피한다. 다 피할 수 없으면 가장 덜 겹치는 것
+const tableKey = rows => JSON.stringify(rows.map(([t, v]) => t + '\u0001' + v).sort());
+function arrange(list, names, ends, records = []) {
+  const used = new Set(records.map(r => tableKey(r.rows))), last = records.length ? tableKey(records[0].rows) : '';
+  let best, low = Infinity;
+  for (let k = 0; k < 2000 && low; k++, shuffle(list)) {
+    const key = tableKey(names.map((n, c) => [n, list[ends[c]]]));
+    const score = 4 * names.some((n, c) => list[ends[c]].trim() === n.trim()) + 2 * (key === last) + used.has(key);
+    if (score < low) { low = score; best = [...list]; }
+  }
+  list.splice(0, list.length, ...best);
   return list;
 }
 function ladderPath(col) {
-  const n = cfg.teams.length, X = c => (c + .5) / n * 100, pts = [[X(col), 0]];
+  const n = lad.teams.length, X = c => (c + .5) / n * 100, pts = [[X(col), 0]];
   let c = col;
   LD.rungs.forEach((row, r) => {
-    const y = (r + 1) / (ROWS + 1) * 100, to = row.has(c) ? c + 1 : row.has(c - 1) ? c - 1 : c;
+    const y = (r + 1) / (LD.rungs.length + 1) * 100, to = row.has(c) ? c + 1 : row.has(c - 1) ? c - 1 : c;
     if (to !== c) { pts.push([X(c), y], [X(to), y]); c = to; }
   });
   pts.push([X(c), 100]);
   return { pts, end: c };
 }
+const resultRows = () => lad.teams.map((name, t) => [name, LD.items[ladderPath(LD.pick.indexOf(t)).end]]);
+function resultPopup() {
+  const rows = resultRows(), half = rows.length > 7 ? Math.ceil(rows.length / 2) : rows.length; // 많으면 두 단으로
+  const table = (from, to) => `<table><tr><th>팀</th><th>결과</th></tr>${rows.slice(from, to).map(([n, v], k) => `<tr><td style="background:${lad.colors[from + k]}">${esc(n)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
+  const d = popup(`<div>결과</div><div class="scroll two">${table(0, half)}${half < rows.length ? table(half) : ''}</div>
+    <div class="bar"><button class="go" id="note" ${LD.saved ? 'disabled' : ''}>${LD.saved ? '저장됨 ✓' : '💾 기록 저장'}</button>${closeBtn}</div>`);
+  d.querySelector('#note').onclick = () => {
+    const write = set => { set.records.unshift({ at: Date.now(), rows }); LD.saved = true; saveLad(); resultPopup(); };
+    curSet() ? write(curSet()) : askSave(write);
+  };
+}
 function ladderDraw() {
   stop();
   document.body.classList.add('any');
-  const n = cfg.teams.length, X = c => (c + .5) / n * 100, chosen = LD.pick.filter(t => t !== null).length, now = chosen < n ? chosen : -1, ready = now < 0;
-  const ends = Object.fromEntries(Object.keys(LD.shown).map(c => [ladderPath(+c).end, LD.pick[c]]));
-  app.innerHTML = `<div class="ladder" style="--n:${n}">
-    <div class="who-now">${ready ? '내 이름을 누르면 내려가요' : `<b style="background:${cfg.colors[now]}">${esc(cfg.teams[now])}</b> 사다리를 고르세요`}</div>
-    <div class="cells">${LD.pick.map((t, c) => `<button data-col="${c}" ${t !== null ? `style="background:${cfg.colors[t]}"` : ''}>${t !== null ? esc(cfg.teams[t]) : '⬇'}</button>`).join('')}</div>
+  const n = lad.teams.length, X = c => (c + .5) / n * 100, chosen = LD.pick.filter(t => t !== null).length, now = chosen < n ? chosen : -1, ready = now < 0;
+  const ends = Object.fromEntries(Object.keys(LD.shown).map(c => [ladderPath(+c).end, LD.pick[c]])), all = Object.keys(LD.shown).length === n;
+  app.innerHTML = `<div class="ladder${n > 6 ? ' many' : ''}" style="--n:${n}">
+    <div class="who-now">${ready ? '내 이름을 누르면 내려가요' : `<b style="background:${lad.colors[now]}">${esc(lad.teams[now])}</b> 사다리를 고르세요`}</div>
+    <div class="cells">${LD.pick.map((t, c) => `<button data-col="${c}" ${t !== null ? `style="background:${lad.colors[t]}"` : ''}>${t !== null ? esc(lad.teams[t]) : '⬇'}</button>`).join('')}</div>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="사다리">
       ${LD.pick.map((_, c) => `<path d="M${X(c)} 0V100"/>`).join('')}
-      ${ready ? LD.rungs.flatMap((row, r) => [...row].map(c => `<path d="M${X(c)} ${(r + 1) / (ROWS + 1) * 100}H${X(c + 1)}"/>`)).join('') : ''}
-      ${Object.keys(LD.shown).map(c => `<polyline id="p${c}" points="${ladderPath(+c).pts.join(' ')}" style="stroke:${strong(cfg.colors[LD.pick[c]])}"/>`).join('')}
+      ${ready ? LD.rungs.flatMap((row, r) => [...row].map(c => `<path d="M${X(c)} ${(r + 1) / (LD.rungs.length + 1) * 100}H${X(c + 1)}"/>`)).join('') : ''}
+      ${Object.keys(LD.shown).map(c => `<polyline id="p${c}" points="${ladderPath(+c).pts.join(' ')}" style="stroke:${strong(lad.colors[LD.pick[c]])}"/>`).join('')}
     </svg>
-    <div class="cells ends">${LD.items.map((v, i) => `<div ${i in ends ? `style="background:${cfg.colors[ends[i]]}"` : ''}>${i in ends ? esc(v) : '?'}</div>`).join('')}</div>
-    <div class="bar"><button id="home">◀ 설정</button>${ready ? '<button class="go" id="all">모두 보기</button><button id="again">새 사다리</button>' : '<button id="reset">다시 고르기</button>'}</div></div>`;
+    <div class="cells ends">${LD.items.map((v, i) => `<div ${i in ends ? `style="background:${lad.colors[ends[i]]}"` : ''}>${i in ends ? esc(v) : '?'}</div>`).join('')}</div>
+    <div class="bar"><button id="home">◀ 설정</button>${ready ? `<button class="go" id="all">모두 보기</button>${all ? '<button class="blue" id="result">📋 결과보기</button>' : ''}<button id="again">새 사다리</button>` : '<button id="reset">다시 고르기</button>'}</div></div>`;
   $('#home').onclick = ladderSetup;
+  $('#result')?.addEventListener('click', resultPopup);
   $('#again')?.addEventListener('click', ladderStart);
   $('#reset')?.addEventListener('click', () => { LD.pick.fill(null); ladderDraw(); });
   $('#all')?.addEventListener('click', () => { LD.pick.forEach((_, c) => LD.shown[c] = 1); beep(1046, .3, 'triangle', .4); ladderDraw(); });
   $$('[data-col]').forEach(b => b.onclick = () => {
     const c = +b.dataset.col;
-    if (!ready) { if (LD.pick[c] === null) { LD.pick[c] = now; beep(880, .08, 'triangle', .4);
+    if (!ready) {
+      if (LD.pick[c] !== null) return;
+      LD.pick[c] = now; beep(880, .08, 'triangle', .4);
       // 아래 내용은 아직 가려져 있으므로 다 고른 뒤에 자리를 맞춘다
-      if (LD.pick.every(t => t !== null)) avoidSelf(LD.items, LD.pick.map(t => cfg.teams[t]), LD.pick.map((_, k) => ladderPath(k).end));
-      ladderDraw(); } return; }
+      if (LD.pick.every(t => t !== null)) arrange(LD.items, LD.pick.map(t => lad.teams[t]), LD.pick.map((_, k) => ladderPath(k).end), curSet()?.records);
+      return ladderDraw();
+    }
     if (!LD.shown[c]) ladderRun(c);
   });
 }
 // 고른 길을 한 칸씩 그리며 내려간다
 function ladderRun(c) {
   const { pts } = ladderPath(c), line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-  line.style.stroke = strong(cfg.colors[LD.pick[c]]);
+  line.style.stroke = strong(lad.colors[LD.pick[c]]);
   $('.ladder svg').append(line);
   $$('[data-col]').forEach(b => b.disabled = true);
   let k = 1;
   timer = setInterval(() => {
     line.setAttribute('points', pts.slice(0, ++k).join(' '));
-    beep(400 + k * 40, .05, 'sine', .3);
+    beep(400 + k * 20, .05, 'sine', .3);
     if (k < pts.length) return;
     clearInterval(timer); LD.shown[c] = 1; beep(1318, .35, 'triangle', .4); navigator.vibrate?.(200); ladderDraw();
-  }, 170);
+  }, Math.max(60, 2400 / pts.length));
 }
 
 /* ========== 악어 이빨 ========== */

@@ -162,6 +162,31 @@ body.any #rotate{display:none}
 .ladder svg path,.ladder svg polyline{fill:none;stroke:#333;stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .ladder svg polyline{stroke-width:11;opacity:.85}
 
+/* 13칸 */
+.tgrid.many{grid-template-columns:1fr 1fr 1fr}
+.ladder.many .cells{gap:.4vw}
+.ladder.many .cells>*{font-size:.55em;padding:1px;border-width:2px;border-radius:7px;min-height:3em;line-height:1.15}
+.ladder.many svg polyline{stroke-width:6}
+.ladder.many svg path{stroke-width:3}
+@media (orientation:portrait){body.any .tgrid.many{grid-template-columns:1fr 1fr}.ladder.many .cells>*{writing-mode:vertical-rl;min-height:6.5em}body.any .bar{flex-wrap:wrap;gap:1vw}body.any .bar button{flex:1 0 auto}}
+.blue{background:#a5d8ff}
+
+/* 팝업 */
+.pop{margin:auto;border:4px solid #333;border-radius:18px;background:#fdf6e3;color:#333;padding:.7em 1em;text-align:center;min-width:min(22em,92vw);max-width:96vw;max-height:94vh;overflow:hidden}
+.pop[open]{display:flex;flex-direction:column;gap:.5em}
+.pop::backdrop{background:#0008}
+.pop .bar{justify-content:center}
+.pop form button{width:100%}
+.pop .scroll{overflow:auto;min-height:0}
+.pop>*{max-width:100%;min-width:0;flex-shrink:0}
+.pop>.scroll{flex-shrink:1}
+.pop .two{display:flex;gap:.6em;justify-content:center;align-items:flex-start}
+.pop .two table{margin:0}
+.pop table{margin:auto;border-collapse:collapse;background:#fff;font-size:.8em}
+.pop td,.pop th{border:2px solid #333;padding:.15em .8em;white-space:nowrap}
+.pop .mini{min-height:0;padding:0 .3em;border-width:2px}
+.saved{display:flex;gap:.3em}.saved button:first-child{flex:1}
+
 /* 악어 */
 .croc{height:100%;position:relative;background:#cdeeff;border:3px solid #333;border-radius:14px;overflow:hidden}
 .croc svg{width:100%;height:100%;display:block;touch-action:manipulation}
