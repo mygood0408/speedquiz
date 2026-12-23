@@ -1,15 +1,44 @@
 <!DOCTYPE html>
+<html lang="ko">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단어 그림 모음</title>
 <style>
-body{margin:0;padding:12px;width:1576px;background:#fdf6e3;font-family:'Malgun Gothic',sans-serif}
-h3{margin:8px 0 2px}
-.r{display:flex;flex-wrap:wrap;gap:4px}
-.i{width:128px;text-align:center;font-size:13px;font-weight:700;background:#fff;border-radius:8px;padding:4px 0}
-.i img{width:54px;height:54px}
+body{margin:0;padding:12px;background:#fdf6e3;font-family:'Malgun Gothic',sans-serif;color:#333}
+h3{margin:18px 0 8px;font-size:24px}
+.r{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.i{font:700 18px 'Malgun Gothic',sans-serif;color:#333;background:#fff;border:2px solid #333;border-radius:14px;padding:10px 4px;cursor:zoom-in}
+.i img{width:128px;height:128px;max-width:46%;object-fit:contain}
+.i img:only-of-type{max-width:100%}
+dialog{width:100vw;height:100vh;max-width:none;max-height:none;box-sizing:border-box;border:0;background:#fdf6e3;text-align:center;padding:2vh;cursor:zoom-out}
+dialog img{width:min(68vh,90vw);height:min(68vh,90vw);object-fit:contain}
+dialog img:not(:only-of-type){width:min(68vh,45vw);height:min(68vh,45vw)}
+.photo{display:block;overflow:hidden;margin:0 auto;border-radius:8px}
+.i .photo{width:94%;height:128px}
+dialog .photo{width:min(105vh,94vw);height:min(70vh,63vw)}
+.i .photo img,dialog .photo img{width:100%;height:100%;max-width:100%;object-fit:cover}
+dialog div{font-size:9vh;font-weight:800}
+dialog p{font-size:16px;color:#555}
 </style>
+<p>그림을 누르면 크게 보입니다. 크게 본 상태에서 ← → 키로 넘기고, 다시 누르면 닫힙니다.</p>
 <div id="o"></div>
+<dialog id="z"></dialog>
 <script src="../words.js"></script>
 <script>
-o.innerHTML = Object.entries(TOPICS).map(([k, l]) => `<h3>${k}</h3><div class="r">` + l.map(e =>
-  `<div class="i">${e.pics.map(u => `<img src="${u.startsWith('img/') ? '../' + u : u}">`).join('')}<br>${e.word}${e.alt ? ' (' + e.alt + ')' : ''}</div>`).join('') + '</div>').join('');
+const all = [];
+const photo = Object.values(PHOTOS);
+const imgs = e => e.pics.map(u => {
+  const z = ZOOM[u], st = z ? ` style="transform:scale(${z[0]});transform-origin:${z[1]}"` : '';
+  const img = `<img src="${u.startsWith('img/') ? '../' + u : u}" alt=""${st}>`;
+  return photo.includes(u) ? `<span class="photo">${img}</span>` : img;
+}).join('');
+const name = e => e.word + (e.alt ? ' (' + e.alt + ')' : '');
+o.innerHTML = Object.entries(TOPICS).map(([k, l]) => `<h3>${k} (${l.length})</h3><div class="r">` + l.map(e =>
+  `<button class="i" data-n="${all.push(e) - 1}">${imgs(e)}<br>${name(e)}</button>`).join('') + '</div>').join('');
+let cur = 0;
+const show = n => { cur = (n + all.length) % all.length; z.innerHTML = `${imgs(all[cur])}<div>${name(all[cur])}</div>`; if (!z.open) z.showModal(); };
+o.onclick = e => { const b = e.target.closest('.i'); if (b) show(+b.dataset.n); };
+z.onclick = () => z.close();
+onkeydown = e => { if (z.open && e.key === 'ArrowRight') show(cur + 1); if (z.open && e.key === 'ArrowLeft') show(cur - 1); };
 </script>
+</html>
