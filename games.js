@@ -26,7 +26,6 @@ function home() {
 
 /* 팀 칸 + 게임별 설정이 있는 공통 준비 화면 */
 function prepare(title, panel, redraw, bind, start, startLabel = '시작 ▶', anyWay = false, extra = '') {
-  if (!anyWay) useRoster();
   stop();
   document.body.classList.toggle('any', anyWay); // 세로도 되는 화면은 그리기 전에 표시해야 글자 크기를 맞게 잰다
   const scroll = $('.options')?.scrollTop || 0;
@@ -43,6 +42,7 @@ function prepare(title, panel, redraw, bind, start, startLabel = '시작 ▶', a
 const PIECES = { animal: ['동물', ['🐴', '🐰', '🐢', '🐶', '🐱', '🐘']], stone: ['색깔 돌', ['', '', '', '', '', '']], car: ['탈것', ['🚗', '🚌', '🚒', '🚜', '🚓', '🚕']], fruit: ['과일', ['🍎', '🍌', '🍇', '🍓', '🍊', '🍉']] };
 const yut = load('sq.yut', { count: 4, kind: 'animal', app: 1, back: 1, die: 1, move: 1, swap: 1 });
 function yutSetup() {
+  useRoster();
   const redraw = () => { save('sq.yut', yut); save('sq.cfg', cfg); yutSetup(); };
   const row = (label, name, list, key) => `<div class="row"><b>${label}</b>${opts(name, list, yut[key])}</div>`;
   const nums = [[0, '없음'], [1, '1'], [2, '2'], [3, '3']];
@@ -475,9 +475,27 @@ function crocSound() {
 }
 
 /* ========== 경마 ========== */
+const DERBY_MAX = 12;
+// 12마리가 섞여도 구별되는 색. [팀 카드 색, 말 색]
+const COATS = [['#ffc9c9', '#e03131'], ['#ffd8a8', '#f76707'], ['#ffec99', '#fcc419'], ['#b2f2bb', '#2f9e44'], ['#c5f6fa', '#22b8cf'], ['#bac8ff', '#364fc7'],
+  ['#e5dbff', '#7048e8'], ['#fcc2d7', '#f783ac'], ['#e8d5c4', '#8d5a34'], ['#adb5bd', '#212529'], ['#ffffff', '#ffffff'], ['#e9ecef', '#868e96']];
 const derby = load('sq.derby', { laps: 3, limit: 60 });
+if (!derby.teams) Object.assign(derby, { teams: [...cfg.teams], members: cfg.members.map(m => [...m]), colors: [] });
+const coat = t => COATS.find(c => c[0] === derby.colors[t])[1];
+// 새로 생긴 팀에는 남은 색 가운데 하나를 무작위로 준다
+function paintDerby() {
+  const used = new Set();
+  derby.teams.forEach((_, i) => {
+    let c = derby.colors[i];
+    if (used.has(c) || !COATS.some(x => x[0] === c)) { const free = COATS.filter(x => !used.has(x[0])); c = free[rnd(free.length)][0]; }
+    used.add(derby.colors[i] = c);
+  });
+  derby.colors.length = derby.teams.length;
+}
 function derbySetup() {
-  const redraw = () => { save('sq.derby', derby); save('sq.cfg', cfg); derbySetup(); };
+  useRoster(derby, DERBY_MAX, 'sq.derby');
+  paintDerby(); save('sq.derby', derby);
+  const redraw = () => { save('sq.derby', derby); derbySetup(); };
   prepare('경마 설정',
     `<div class="row"><b>몇 바퀴</b>${opts('laps', [1, 2, 3, 4, 5].map(n => [n, n]), derby.laps)}</div>
      <div class="row"><b>경기 시간</b>${opts('limit', [[30, '30초 안'], [60, '1분 안'], [120, '2분 안'], [180, '3분 안']], derby.limit)}</div>`,
@@ -499,18 +517,18 @@ function derbyPlan(n, limit) {
 }
 function derbyStart() {
   stop();
-  const n = cfg.teams.length, plan = derbyPlan(n, derby.limit), lane = i => 128 + i * Math.min(22, 52 / Math.max(1, n - 1));
-  app.innerHTML = `<div class="derby">
+  const n = derby.teams.length, plan = derbyPlan(n, derby.limit), many = n > 6, inner = many ? 75 : 110, lane = i => inner + 16 + i * Math.min(22, (169 - inner - 16) / Math.max(1, n - 1));
+  app.innerHTML = `<div class="derby${many ? ' many' : ''}">
     <div class="ranks"></div>
     <svg viewBox="0 0 1000 520" aria-label="경주로">
-      <path class="dirt" d="${trackD(185)}"/><path class="grass" d="${trackD(110)}"/>
-      <path class="line" d="M500 372V443"/>
+      <path class="dirt" d="${trackD(185)}"/><path class="grass" d="${trackD(inner)}"/>
+      <path class="line" d="M500 ${262 + inner}V443"/>
       <text class="lap" x="500" y="250"></text><text class="clock" x="500" y="305"></text>
-      ${cfg.teams.map((_, i) => `<path class="lane" id="l${i}" d="${trackD(lane(i))}"/>`).join('')}
-      <g class="horses">${cfg.teams.map((_, i) => `<g id="h${i}"><g class="flip"><svg x="-42" y="-46" width="84" height="59" viewBox="0 0 100 70" overflow="visible">${horseSvg(strong(cfg.colors[i])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g></g>`).join('')}</g>
+      ${derby.teams.map((_, i) => `<path class="lane" id="l${i}" d="${trackD(lane(i))}"/>`).join('')}
+      <g class="horses">${derby.teams.map((_, i) => `<g id="h${i}"><g class="flip"><svg ${many ? 'x="-33" y="-36" width="66" height="46"' : 'x="-42" y="-46" width="84" height="59"'} viewBox="0 0 100 70" overflow="visible">${horseSvg(coat(i)).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g></g>`).join('')}</g>
     </svg>
     <div class="bar"><button id="home">✕ 그만</button><button class="go" id="run">출발! 🏁</button></div></div>`;
-  const paths = cfg.teams.map((_, i) => $('#l' + i)), lens = paths.map(p => p.getTotalLength()), horses = cfg.teams.map((_, i) => $('#h' + i));
+  const paths = derby.teams.map((_, i) => $('#l' + i)), lens = paths.map(p => p.getTotalLength()), horses = derby.teams.map((_, i) => $('#h' + i));
   const place = (i, progress) => {
     const d = (progress * derby.laps % 1) * lens[i], p = paths[i].getPointAtLength(d), q = paths[i].getPointAtLength((d + 4) % lens[i]);
     horses[i].setAttribute('transform', `translate(${p.x} ${p.y})`);
@@ -519,13 +537,13 @@ function derbyStart() {
   };
   const hud = (t, prog, done) => {
     const sorted = prog.map((p, i) => i).sort((a, b) => done.indexOf(a) >= 0 && done.indexOf(b) >= 0 ? done.indexOf(a) - done.indexOf(b) : prog[b] - prog[a]);
-    $('.ranks').innerHTML = sorted.map((i, k) => `<b style="background:${cfg.colors[i]}">${done.includes(i) ? '🏁' : ''}${k + 1}위 ${esc(cfg.teams[i])}</b>`).join('');
+    $('.ranks').innerHTML = sorted.map((i, k) => `<b style="background:${derby.colors[i]}">${done.includes(i) ? '🏁' : ''}${k + 1}위 ${esc(derby.teams[i])}</b>`).join('');
     $('.lap').textContent = `${Math.min(derby.laps, Math.floor(Math.max(...prog) * derby.laps) + 1)} / ${derby.laps} 바퀴`;
     const s = Math.floor(t);
     $('.clock').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
   };
-  cfg.teams.forEach((_, i) => place(i, 0));
-  hud(0, cfg.teams.map(() => 0), []);
+  derby.teams.forEach((_, i) => place(i, 0));
+  hud(0, derby.teams.map(() => 0), []);
   $('#home').onclick = derbySetup;
   $('#run').onclick = () => {
     $('#run').disabled = true; $('.derby').classList.add('go-run');
@@ -550,12 +568,12 @@ function derbyStart() {
 }
 function podium(result) {
   stop(); fanfare();
-  const step = (k, cls) => result[k] === undefined ? '' : `<div class="stand ${cls}"><svg class="winner" viewBox="0 0 100 70">${horseSvg(strong(cfg.colors[result[k]])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
-    <div class="block"><b>${k + 1}등</b><span>${esc(cfg.teams[result[k]])}</span></div></div>`;
-  app.innerHTML = `<div class="podium">${Array.from({ length: 36 }, () => `<i class="confetti" style="left:${rnd(100)}%;background:${strong(cfg.colors[rnd(cfg.teams.length)])};animation-delay:${-Math.random() * 3}s"></i>`).join('')}
+  const step = (k, cls) => result[k] === undefined ? '' : `<div class="stand ${cls}"><svg class="winner" viewBox="0 0 100 70">${horseSvg(coat(result[k])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
+    <div class="block"><b>${k + 1}등</b><span>${esc(derby.teams[result[k]])}</span></div></div>`;
+  app.innerHTML = `<div class="podium">${Array.from({ length: 36 }, () => `<i class="confetti" style="left:${rnd(100)}%;background:${coat(rnd(derby.teams.length))};animation-delay:${-Math.random() * 3}s"></i>`).join('')}
     <div class="big">🏆 시상식 🏆</div>
     <div class="stands">${step(1, 'second')}${step(0, 'first')}${step(2, 'third')}</div>
-    ${result.length > 3 ? `<div class="sub">${result.slice(3).map((t, k) => `${k + 4}등 ${esc(cfg.teams[t])}`).join(' · ')}</div>` : ''}
+    ${result.length > 3 ? `<div class="sub">${result.slice(3).map((t, k) => `${k + 4}등 ${esc(derby.teams[t])}`).join(' · ')}</div>` : ''}
     <div class="bar"><button id="home">◀ 설정</button><button class="go" id="again">다시 달리기</button></div></div>`;
   $('#home').onclick = derbySetup;
   $('#again').onclick = derbyStart;

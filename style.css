@@ -221,6 +221,8 @@ body.any #rotate{display:none}
 .derby.go-run .leg.b{animation-delay:-.09s}.derby.go-run .leg.c{animation-delay:-.18s}.derby.go-run .leg.d{animation-delay:-.27s}
 .derby.go-run .stop .leg{animation:none}
 
+.derby.many .ranks{display:grid;grid-template-columns:repeat(6,1fr)}
+
 /* 시상식 */
 .podium{height:100%;display:flex;flex-direction:column;align-items:center;gap:1vh;position:relative;overflow:hidden}
 .podium .bar{width:100%;position:relative}
